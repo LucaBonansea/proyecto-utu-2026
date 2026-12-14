@@ -4,14 +4,16 @@
  * sesión y CSRF; cada servicio de dominio indica el endpoint concreto.
  * Ejemplo: login.js -> auth-service.js -> apiFetchConCsrf() -> /api/auth/login.
  */
-const USA_PROXY_DEL_CONTENEDOR = window.location.port === "5501";
+const DESARROLLO_SIN_PROXY = window.location.protocol === "http:"
+    && ["localhost", "127.0.0.1"].includes(window.location.hostname)
+    && window.location.port === "5500";
 // Reutiliza una solicitud CSRF en curso para no enviar varias simultáneas.
 let preparacionCsrf = null;
 
 // Con Nginx se usa el mismo origen; en desarrollo directo se apunta a Laravel.
-export const API_URL = USA_PROXY_DEL_CONTENEDOR
-    ? window.location.origin
-    : "http://127.0.0.1:8000";
+export const API_URL = DESARROLLO_SIN_PROXY
+    ? "http://127.0.0.1:8000"
+    : window.location.origin;
 
 /**
  * Punto único de acceso HTTP al backend.

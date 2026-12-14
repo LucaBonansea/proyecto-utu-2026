@@ -64,6 +64,8 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
+        abort_unless($request->hasSession(), 403, 'El inicio de sesión requiere un origen autorizado.');
+
         $datos = $request->validate(
             [
                 'cedula' => [

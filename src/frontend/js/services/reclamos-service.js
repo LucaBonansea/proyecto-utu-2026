@@ -51,14 +51,11 @@ export function obtenerReclamo(id) {
     });
 }
 
-export function obtenerUrlEvidencia(rutaArchivo) {
-    if (!rutaArchivo) {
-        return "";
-    }
-
-    const rutaSinBarraInicial = rutaArchivo.replace(/^\/+/, "");
-
-    return `${API_URL}/storage/${rutaSinBarraInicial}`;
+export function obtenerUrlEvidencia(id) {
+    const identificador = String(id ?? "");
+    return /^[1-9][0-9]*$/.test(identificador)
+        ? `${API_URL}/api/evidencias/${identificador}`
+        : "";
 }
 
 export function crearReclamo(formData) {

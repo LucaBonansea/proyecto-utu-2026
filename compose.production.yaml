@@ -1,0 +1,60 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: src/frontend/Dockerfile
+    ports:
+      - "127.0.0.1:5501:80"
+    volumes:
+      - ./src/frontend/nginx.production.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - backend
+
+  backend:
+    build:
+      context: ./src/backend
+      args:
+        PHP_VARIANT: fpm
+        COMPOSER_FLAGS: --no-dev
+    command: ["php-fpm"]
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Definí una APP_KEY exclusiva de producción}
+      APP_URL: ${APP_URL:?Definí la URL HTTPS pública}
+      DB_CONNECTION: mysql
+      DB_HOST: database
+      DB_PORT: 3306
+      DB_DATABASE: ${MYSQL_DATABASE:-proyecto_utu}
+      DB_USERNAME: ${MYSQL_USER:?Definí el usuario de aplicación}
+      DB_PASSWORD: ${MYSQL_PASSWORD:?Definí la contraseña del usuario de aplicación}
+      SESSION_DRIVER: database
+      SESSION_SECURE_COOKIE: "true"
+      SESSION_HTTP_ONLY: "true"
+      SESSION_SAME_SITE: lax
+      SANCTUM_STATEFUL_DOMAINS: ${SANCTUM_STATEFUL_DOMAINS:?Definí el dominio público sin esquema}
+      CACHE_STORE: database
+    volumes:
+      - backend_storage:/var/www/html/storage/app/evidencias-privadas
+    depends_on:
+      database:
+        condition: service_healthy
+
+  database:
+    image: mysql:8.0
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-proyecto_utu}
+      MYSQL_USER: ${MYSQL_USER:?Definí el usuario de aplicación}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Definí la contraseña del usuario de aplicación}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Definí un secreto distinto para root}
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  mysql_data:
+  backend_storage:

@@ -37,13 +37,15 @@ El repositorio contiene la interfaz cliente y la documentación asociada. Para t
 
 ### Ejecución local con Docker
 
+Antes de arrancar, configurá `APP_KEY` y `MYSQL_ROOT_PASSWORD` en un `.env` en la raíz. Para publicar SIRED o conservar evidencias de una instalación anterior, seguí la [guía de despliegue seguro](docs/Ciberseguridad/despliegue-seguro.md).
+
 Con Docker Desktop en ejecución, desde la raíz del repositorio:
 
 ```bash
 docker compose up --build -d
 ```
 
-La aplicación queda disponible en `http://localhost:5501`; el backend y MySQL se inician junto con el frontend, y las migraciones se aplican automáticamente. Para abrirla desde un iPhone conectado a la misma red Wi-Fi, visitá `http://<IP-del-PC>:5501` (obtené la IPv4 del PC con `ipconfig`). Si Windows Firewall lo solicita, permití el acceso en la red privada. El formulario de reclamos permite tomar una foto con la cámara trasera y subir imágenes HEIC/HEIF de hasta 10 MB.
+La aplicación queda disponible en `http://localhost:5501`; el backend y MySQL se inician junto con el frontend, y las migraciones se aplican automáticamente. Para abrirla desde un iPhone conectado a la misma red Wi-Fi, visitá `http://<IP-del-PC>:5501` (obtené la IPv4 del PC con `ipconfig`). Si Windows Firewall lo solicita, permití el acceso en la red privada. El formulario de reclamos permite tomar una foto con la cámara trasera y subir imágenes JPG, PNG o WebP de hasta 10 MB y 3000 × 3000 píxeles.
 
 Para detener los contenedores sin borrar los datos guardados:
 

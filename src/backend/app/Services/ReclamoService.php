@@ -6,6 +6,8 @@ use App\Models\Evidencia;
 use App\Models\Reclamo;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 class ReclamoService
 {
@@ -39,32 +41,31 @@ class ReclamoService
 
     public function crear(array $datos, string $cedula)
     {
-        $reclamo = Reclamo::create([
-            'usuario_cedula' => $cedula,
-            'edificio_id' => $datos['edificio_id'],
-            'area_id' => $datos['area_id'],
-            'description' => Str::squish($datos['description']),
-            'clasificacion_id' => $datos['clasificacion_id'],
-            'estado' => 'pendiente',
-        ]);
+        $path = ImagenEvidencia::guardar($datos['photo'], 'reclamos', 'photo');
 
-        $path = $datos['photo']->store(
-            'reclamos',
-            'public'
-        );
+        try {
+            return DB::transaction(function () use ($datos, $cedula, $path) {
+                $reclamo = Reclamo::create([
+                    'usuario_cedula' => $cedula,
+                    'edificio_id' => $datos['edificio_id'],
+                    'area_id' => $datos['area_id'],
+                    'description' => Str::squish($datos['description']),
+                    'clasificacion_id' => $datos['clasificacion_id'],
+                    'estado' => 'pendiente',
+                ]);
 
-        Evidencia::create([
-            'reclamo_id' => $reclamo->id,
-            'ruta_archivo' => $path,
-            'fecha_carga' => now(),
-        ]);
+                Evidencia::create([
+                    'reclamo_id' => $reclamo->id,
+                    'ruta_archivo' => $path,
+                    'fecha_carga' => now(),
+                ]);
 
-        return $reclamo->load([
-            'area',
-            'edificio',
-            'clasificacion',
-            'evidencia',
-        ]);
+                return $reclamo->load(['area', 'edificio', 'clasificacion', 'evidencia']);
+            });
+        } catch (\Throwable $exception) {
+            Storage::disk('evidencias')->delete($path);
+            throw $exception;
+        }
     }
 
     public function obtenerPorUsuario(
@@ -192,7 +193,7 @@ class ReclamoService
     {
         return Reclamo::where('estado', 'pendiente')
             ->with([
-                'usuario',
+                'usuario:cedula,nombre',
                 'edificio',
                 'clasificacion',
                 'evidencia',

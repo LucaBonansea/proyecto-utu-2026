@@ -37,7 +37,7 @@ export class Nuevo_reclamos {
             type="file"
             id="archivo"
             class="input-subir"
-            accept="image/*"
+            accept="image/jpeg,image/png,image/webp"
             hidden
         >
 
@@ -362,8 +362,7 @@ export class Nuevo_reclamos {
         });
     }
     esArchivoImagen(archivo) {
-        return archivo.type.startsWith("image/")
-            || /\.(heic|heif)$/i.test(archivo.name);
+        return ["image/jpeg", "image/png", "image/webp"].includes(archivo.type);
     }
 
 enviar_reclamo() {

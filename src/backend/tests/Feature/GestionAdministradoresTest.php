@@ -54,7 +54,7 @@ class GestionAdministradoresTest extends TestCase
         ])
             ->assertOk();
 
-        $this->assertSoftDeleted('usuarios', [
+        $this->assertDatabaseMissing('usuarios', [
             'cedula' => '33333333',
         ]);
     }
@@ -76,7 +76,7 @@ class GestionAdministradoresTest extends TestCase
             ->assertJsonPath('sesion_cerrada', true)
             ->assertJsonPath('nuevo_super_admin.cedula', $sucesor->cedula);
 
-        $this->assertSoftDeleted('usuarios', [
+        $this->assertDatabaseMissing('usuarios', [
             'cedula' => $superior->cedula,
         ]);
         $this->assertDatabaseHas('usuarios', [
@@ -240,7 +240,7 @@ class GestionAdministradoresTest extends TestCase
             'password_actual' => 'password-segura',
         ])->assertOk();
 
-        $this->assertSoftDeleted('usuarios', [
+        $this->assertDatabaseMissing('usuarios', [
             'cedula' => $usuario->cedula,
         ]);
     }

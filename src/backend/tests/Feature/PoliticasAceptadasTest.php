@@ -39,7 +39,7 @@ class PoliticasAceptadasTest extends TestCase
     {
         $this->crearUsuario('40000000', 'usuario_edificio', false);
 
-        $this->postJson('/api/auth/login', [
+        $this->withHeader('Origin', 'http://localhost')->postJson('/api/auth/login', [
             'cedula' => '40000000',
             'password' => 'password-prueba',
         ])

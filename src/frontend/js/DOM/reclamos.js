@@ -336,8 +336,8 @@ renderTarjeta(reclamo, indice, total) {
     );
     const etiquetaEstado = ETIQUETAS_ESTADO[estado] ?? estado;
 
-    const rutaOriginal = reclamo.evidencia_original?.ruta_archivo;
-    const rutaResolucion = reclamo.evidencia?.ruta_archivo;
+    const rutaOriginal = reclamo.evidencia_original?.id;
+    const rutaResolucion = reclamo.evidencia?.id;
 
     const imagenOriginal = obtenerUrlEvidencia(rutaOriginal);
     const imagenResolucion = obtenerUrlEvidencia(rutaResolucion);
@@ -641,11 +641,11 @@ conectarEventos() {
             }
 
             const imagenOriginal = obtenerUrlEvidencia(
-                reclamo.evidencia_original?.ruta_archivo
+                reclamo.evidencia_original?.id
             );
 
             const imagenResolucion = obtenerUrlEvidencia(
-                reclamo.evidencia?.ruta_archivo
+                reclamo.evidencia?.id
             );
 
             const imagen = tarjeta.querySelector(".foto-reclamo img");

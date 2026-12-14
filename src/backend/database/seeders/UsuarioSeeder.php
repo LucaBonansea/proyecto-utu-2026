@@ -10,6 +10,10 @@ class UsuarioSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production')) {
+            throw new \RuntimeException('Las cuentas de demostración están deshabilitadas en producción.');
+        }
+
         // =========================
         // USUARIO DE EDIFICIO
         // =========================

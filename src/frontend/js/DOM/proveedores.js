@@ -325,25 +325,7 @@ function formatearFecha(fecha) {
 }
 
 function obtenerImagenReclamo(reclamo) {
-    if (!reclamo.evidencia) {
-        return "";
-    }
-
-    const ruta =
-        reclamo.evidencia.ruta_archivo ||
-        reclamo.evidencia.archivo ||
-        reclamo.evidencia.path ||
-        reclamo.evidencia.url;
-
-    if (!ruta) {
-        return "";
-    }
-
-    if (ruta.startsWith("http")) {
-        return ruta;
-    }
-
-    return obtenerUrlEvidencia(ruta);
+    return obtenerUrlEvidencia(reclamo.evidencia?.id);
 }
 
 function obtenerReclamosFiltrados() {
@@ -1191,7 +1173,7 @@ fotoResolucion.addEventListener(
             return;
         }
 
-        if (!archivo.type.startsWith("image/")) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(archivo.type)) {
 
             mostrarMensaje(
                 "Seleccioná una imagen válida.",

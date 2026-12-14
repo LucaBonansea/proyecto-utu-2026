@@ -94,7 +94,7 @@ class ReclamoController extends Controller
                 'integer',
                 'exists:clasificaciones,id'
             ],
-            
+
             'area_id' => [
                 'required',
                 'integer',
@@ -104,7 +104,8 @@ class ReclamoController extends Controller
             'photo' => [
                 'required',
                 'file',
-                'mimes:jpg,jpeg,png,bmp,gif,svg,webp,avif,heic,heif',
+                'mimes:jpg,jpeg,png,webp',
+                'dimensions:max_width=3000,max_height=3000',
                 'max:10000'
             ],
         ]);
@@ -199,7 +200,7 @@ class ReclamoController extends Controller
         });
 
         if ($rutasEvidencias !== []) {
-            Storage::disk('public')->delete($rutasEvidencias);
+            Storage::disk('evidencias')->delete($rutasEvidencias);
         }
 
         return response()->json([
@@ -280,80 +281,57 @@ class ReclamoController extends Controller
             'reclamos' => $reclamos
         ], 200);
     }
-    
 
-public function actualizar(Request $request,int $id,NotificacionService $notificacionService) 
-{ if ($request->user()->rol !== 'administrativo') {
-    return response()->json([
-        'message' => 'No autorizado'
-    ], 403);
-}
 
-$datos = $request->validate([
-    'description' => [
-        'required',
-        'string',
-        'max:200'
-    ],
+    public function actualizar(Request $request, int $id, NotificacionService $notificacionService)
+    {
+        abort_unless($request->user()->rol === 'administrativo', 403, 'No autorizado');
 
-    'prioridad' => [
-        'required',
-        'string',
-        'in:Normal,Urgente'
-    ],
+        $datos = $request->validate([
+            'description' => ['required', 'string', 'max:200'],
+            'prioridad' => ['required', 'string', 'in:Normal,Urgente'],
+            'proveedor_id' => ['required', 'integer', Rule::exists('proveedores', 'id')->where('estado', 'Activo')],
+        ]);
 
-    'proveedor_id' => [
-        'required',
-        'integer',
-        Rule::exists('proveedores', 'id')->where('estado', 'Activo')
-    ],
-]);
+        $reclamo = DB::transaction(function () use ($id, $datos, $notificacionService) {
+            $reclamo = Reclamo::query()->lockForUpdate()->findOrFail($id);
+            abort_unless($reclamo->estado === 'pendiente', 422, 'Solo se pueden asignar reclamos pendientes.');
 
-$reclamo = Reclamo::with('area')->findOrFail($id);
+            $proveedor = \App\Models\Proveedor::query()->lockForUpdate()->find($datos['proveedor_id']);
+            abort_unless($proveedor?->estado === 'Activo', 422, 'El proveedor ya no está activo.');
 
-$reclamo->update([
-    'description' => $datos['description'],
-    'prioridad' => $datos['prioridad'],
-    'proveedor_id' => $datos['proveedor_id'],
-    'estado' => 'aceptado',
-]);
+            $reclamo->update([
+                'description' => $datos['description'],
+                'prioridad' => $datos['prioridad'],
+                'proveedor_id' => $proveedor->id,
+                'estado' => 'aceptado',
+            ]);
 
-$notificacionService->crear(
-    $reclamo->usuario_cedula,
-    'Reclamo aceptado',
-    'Tu reclamo fue revisado y asignado a un proveedor.',
-    'reclamo_aceptado',
-    $reclamo->id
-);
+            $notificacionService->crear(
+                $reclamo->usuario_cedula, 'Reclamo aceptado',
+                'Tu reclamo fue revisado y asignado a un proveedor.',
+                'reclamo_aceptado', $reclamo->id
+            );
 
-if ($reclamo->proveedor_id) {
-    $proveedorUsuario = Usuario::where('proveedor_id', $reclamo->proveedor_id)->first();
-    if ($proveedorUsuario) {
-        $notificacionService->crear(
-            $proveedorUsuario->cedula,
-            'Nuevo trabajo asignado',
-            'Tenés un nuevo reclamo asignado.',
-            'nuevo_trabajo_asignado',
-            $reclamo->id
-        );
+            $cuenta = Usuario::query()->where('proveedor_id', $proveedor->id)
+                ->where('rol', 'usuario_proveedor')->where('activo', true)->first();
+            if ($cuenta) {
+                $notificacionService->crear(
+                    $cuenta->cedula, 'Nuevo trabajo asignado', 'Tenés un nuevo reclamo asignado.',
+                    'nuevo_trabajo_asignado', $reclamo->id
+                );
+            }
+
+            return $reclamo->load(['usuario', 'edificio', 'clasificacion', 'evidencia', 'proveedor', 'area']);
+        });
+
+        return response()->json([
+            'message' => 'Reclamo actualizado correctamente',
+            'reclamo' => $reclamo,
+        ]);
     }
-}
 
-$reclamo->load([
-    'usuario',
-    'edificio',
-    'clasificacion',
-    'evidencia',
-    'proveedor',
-    'area'
-]);
-
-return response()->json([
-    'message' => 'Reclamo actualizado correctamente',
-    'reclamo' => $reclamo,
-], 200);
-}
-public function confirmarFinalizacion(
+    public function confirmarFinalizacion(
     Request $request,
     int $id,
     NotificacionService $notificacionService

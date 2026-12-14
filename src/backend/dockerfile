@@ -1,11 +1,13 @@
-FROM php:8.5-cli
+ARG PHP_VARIANT=cli
+FROM php:8.5-${PHP_VARIANT}
 
 RUN apt-get update && apt-get install -y \
     git \
     unzip \
     libsqlite3-dev \
-    libzip-dev \
-    && docker-php-ext-install pdo_mysql pdo_sqlite zip
+    libzip-dev libjpeg62-turbo-dev libpng-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install pdo_mysql pdo_sqlite zip gd
 
 RUN printf "upload_max_filesize=12M\npost_max_size=12M\n" \
     > /usr/local/etc/php/conf.d/uploads.ini
@@ -16,9 +18,10 @@ WORKDIR /var/www/html
 
 COPY . .
 
-RUN composer install --no-interaction --prefer-dist
+ARG COMPOSER_FLAGS=""
+RUN composer install --no-interaction --prefer-dist $COMPOSER_FLAGS
 
-RUN php artisan storage:link
+RUN mkdir -p storage/app/evidencias-privadas \n    && chown -R www-data:www-data storage bootstrap/cache
 
 EXPOSE 8000
 

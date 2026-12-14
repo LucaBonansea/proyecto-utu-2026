@@ -4,6 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Services\NotificacionService;
 use App\Services\ProveedorService;
+use App\Services\ImagenEvidencia;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\Request;
 use App\Models\Reclamo;
 use App\Models\Evidencia;
@@ -12,9 +15,15 @@ use Illuminate\Validation\Rule;
 
 class ProveedorController extends Controller
 {
-    public function index(ProveedorService $proveedorService)
+    public function index(Request $request, ProveedorService $proveedorService)
     {
-        $proveedores = $proveedorService->obtenerActivos();
+        abort_unless(in_array($request->user()->rol, ['administrador', 'administrativo'], true), 403);
+
+        $proveedores = $proveedorService->obtenerActivos()->map(fn ($proveedor) => [
+            'id' => $proveedor->id,
+            'nombre' => $proveedor->nombre,
+            'estado' => $proveedor->estado,
+        ]);
 
         return response()->json($proveedores);
     }
@@ -103,7 +112,8 @@ class ProveedorController extends Controller
         ])
         ->orderByDesc('created_at')
         ->orderByDesc('id')
-        ->get();
+        ->get()
+        ->makeHidden(['usuario_cedula']);
 
     return response()->json([
         'reclamos' => $reclamos
@@ -157,17 +167,15 @@ public function aceptarReclamo(Request $request, string $id, NotificacionService
     );
 
     $reclamo->load([
-        'usuario',
         'edificio',
         'clasificacion',
         'evidencia',
-        'proveedor',
         'area'
     ]);
 
     return response()->json([
         'message' => 'Reclamo aceptado correctamente',
-        'reclamo' => $reclamo
+        'reclamo' => $reclamo->makeHidden(['usuario_cedula'])
     ], 200);
 }
 
@@ -208,46 +216,56 @@ public function finalizarReclamo(Request $request, string $id, NotificacionServi
     }
 
     $datos = $request->validate([
-        'foto' => ['required', 'image', 'max:10240'],
+        'foto' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'dimensions:max_width=3000,max_height=3000', 'max:10000'],
         'observaciones' => ['required', 'string', 'max:500'],
         'costo_mano_obra' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
         'costo_materiales' => ['required', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
     ]);
 
-    $ruta = $request->file('foto')->store('evidencias', 'public');
+    $ruta = ImagenEvidencia::guardar($request->file('foto'), 'evidencias', 'foto');
 
-    Evidencia::create([
-        'reclamo_id' => $reclamo->id,
-        'ruta_archivo' => $ruta,
-        'observaciones' => $datos['observaciones'],
-        'fecha_carga' => now(),
-    ]);
+    try {
+        $reclamo = DB::transaction(function () use ($id, $usuario, $ruta, $datos, $notificacionService) {
+            $reclamo = Reclamo::query()->lockForUpdate()->findOrFail($id);
+            abort_unless((int) $reclamo->proveedor_id === (int) $usuario->proveedor_id, 403);
+            abort_unless($reclamo->estado === 'en_proceso', 422, 'El reclamo debe estar en proceso para poder finalizarlo');
 
-    $reclamo->costo_mano_obra = $datos['costo_mano_obra'];
-    $reclamo->costo_materiales = $datos['costo_materiales'];
-    $reclamo->estado = 'completado';
-    $reclamo->save();
+            Evidencia::create([
+                'reclamo_id' => $reclamo->id,
+                'ruta_archivo' => $ruta,
+                'observaciones' => $datos['observaciones'],
+                'fecha_carga' => now(),
+            ]);
 
-    $notificacionService->crear(
-        $reclamo->usuario_cedula,
-        'Trabajo finalizado',
-        'El proveedor marcó el trabajo como terminado. Revisá la solución.',
-        'trabajo_completado',
-        $reclamo->id
-    );
+            $reclamo->update([
+                'costo_mano_obra' => $datos['costo_mano_obra'],
+                'costo_materiales' => $datos['costo_materiales'],
+                'estado' => 'completado',
+            ]);
+
+            $notificacionService->crear(
+                $reclamo->usuario_cedula, 'Trabajo finalizado',
+                'El proveedor marcó el trabajo como terminado. Revisá la solución.',
+                'trabajo_completado', $reclamo->id
+            );
+
+            return $reclamo;
+        });
+    } catch (\Throwable $exception) {
+        Storage::disk('evidencias')->delete($ruta);
+        throw $exception;
+    }
 
     $reclamo->load([
-        'usuario',
         'edificio',
         'clasificacion',
         'evidencia',
-        'proveedor',
         'area'
     ]);
 
     return response()->json([
         'message' => 'Reclamo finalizado correctamente',
-        'reclamo' => $reclamo
+        'reclamo' => $reclamo->makeHidden(['usuario_cedula'])
     ], 200);
 }
 
@@ -300,17 +318,15 @@ public function aceptarDevolucion(Request $request, string $id, NotificacionServ
     );
 
     $reclamo->load([
-        'usuario',
         'edificio',
         'clasificacion',
         'evidencia',
-        'proveedor',
         'area'
     ]);
 
     return response()->json([
         'message' => 'Devolución aceptada correctamente',
-        'reclamo' => $reclamo
+        'reclamo' => $reclamo->makeHidden(['usuario_cedula'])
     ], 200);
 }
 }

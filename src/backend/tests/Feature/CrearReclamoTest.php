@@ -19,7 +19,7 @@ class CrearReclamoTest extends TestCase
 
     public function test_no_permite_crear_un_reclamo_activo_duplicado(): void
     {
-        Storage::fake('public');
+        Storage::fake('evidencias');
         [$usuario, $edificio, $clasificacion, $area] = $this->crearDatosBase();
 
         Reclamo::create([
@@ -50,7 +50,7 @@ class CrearReclamoTest extends TestCase
 
     public function test_permite_repetir_un_reclamo_cerrado(): void
     {
-        Storage::fake('public');
+        Storage::fake('evidencias');
         [$usuario, $edificio, $clasificacion, $area] = $this->crearDatosBase();
 
         Reclamo::create([

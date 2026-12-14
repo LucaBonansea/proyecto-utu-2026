@@ -19,13 +19,13 @@ class CancelarReclamoTest extends TestCase
 
     public function test_usuario_puede_cancelar_su_reclamo_pendiente(): void
     {
-        Storage::fake('public');
+        Storage::fake('evidencias');
         $usuario = $this->crearUsuario('11111111');
         $reclamo = $this->crearReclamo($usuario, 'pendiente');
         $notificacion = $this->crearNotificacionInicial($usuario, $reclamo);
         $ruta = 'reclamos/evidencia.jpg';
 
-        Storage::disk('public')->put($ruta, 'imagen');
+        Storage::disk('evidencias')->put($ruta, 'imagen');
         Evidencia::create([
             'reclamo_id' => $reclamo->id,
             'ruta_archivo' => $ruta,
@@ -48,7 +48,7 @@ class CancelarReclamoTest extends TestCase
         $this->assertDatabaseMissing('notificaciones', [
             'id' => $notificacion->id,
         ]);
-        Storage::disk('public')->assertMissing($ruta);
+        Storage::disk('evidencias')->assertMissing($ruta);
     }
 
     public function test_no_se_puede_cancelar_un_reclamo_aceptado(): void

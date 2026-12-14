@@ -8,7 +8,7 @@ class ValidacionesEnEspanolTest extends TestCase
 {
     public function test_las_validaciones_del_controlador_devuelven_mensajes_en_espanol(): void
     {
-        $this->postJson('/api/auth/login', [
+        $this->withHeader('Origin', 'http://localhost')->postJson('/api/auth/login', [
             'cedula' => ['valor'],
             'password' => 'contraseña-de-prueba',
         ])
@@ -19,7 +19,7 @@ class ValidacionesEnEspanolTest extends TestCase
 
     public function test_el_resumen_de_varios_errores_tambien_esta_en_espanol(): void
     {
-        $this->postJson('/api/auth/login', [
+        $this->withHeader('Origin', 'http://localhost')->postJson('/api/auth/login', [
             'cedula' => ['valor'],
             'password' => ['valor'],
         ])

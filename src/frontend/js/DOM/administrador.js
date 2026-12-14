@@ -872,7 +872,7 @@ function renderListaReclamos() {
 function renderCardReclamo(reclamo) {
     const estado = normalizarEstadoReclamo(reclamo.estado);
     const nombreEstado = NOMBRES_ESTADO_RECLAMO[estado] || estado;
-    const rutaEvidencia = reclamo.evidencia?.ruta_archivo;
+    const rutaEvidencia = reclamo.evidencia?.id;
     const urlEvidencia = obtenerUrlEvidencia(rutaEvidencia);
     const evidencia = urlEvidencia
         ? `<img src="${escaparHtml(urlEvidencia)}" alt="Evidencia del reclamo ${escaparHtml(reclamo.id)}" loading="lazy">`

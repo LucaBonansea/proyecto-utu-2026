@@ -71,7 +71,7 @@ class DesactivarUsuarioTest extends TestCase
         $usuario = $this->crearUsuario('20000000', 'usuario_edificio');
         $usuario->update(['activo' => false]);
 
-        $this->postJson('/api/auth/login', [
+        $this->withHeader('Origin', 'http://localhost')->postJson('/api/auth/login', [
             'cedula' => $usuario->cedula,
             'password' => 'password-prueba',
         ])->assertUnauthorized();

@@ -247,6 +247,12 @@ document.addEventListener("DOMContentLoaded", iniciar);
 // BANDEJA DE RECLAMOS
 // ============================================================================
 
+function escaparHtml(valor) {
+    return String(valor).replace(/[&<>"']/g, caracter => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[caracter]);
+}
+
 function vistaLista() {
     filtro_container.innerHTML = "";
 
@@ -280,14 +286,14 @@ function vistaLista() {
                     ${columna.map(reclamo => `
                         <div
                             class="reclamo-card-basica"
-                            data-id="${reclamo.id}"
+                            data-id="${escaparHtml(reclamo.id)}"
                         >
 
                             <div class="foto-reclamo-basica">
                                 <img
                                     src="${reclamo.evidencia
                                         ? obtenerUrlEvidencia(
-                                            reclamo.evidencia.ruta_archivo
+                                            reclamo.evidencia.id
                                         )
                                         : ""}"
                                     alt="Evidencia del reclamo"
@@ -297,7 +303,7 @@ function vistaLista() {
                             <div class="info-basica">
 
                                 <p class="reclamo-titulo-basico">
-                                    ${reclamo.description ?? "Sin descripción"}
+                                    ${escaparHtml(reclamo.description ?? "Sin descripción")}
                                 </p>
 
                                 <p class="fecha">
@@ -310,20 +316,20 @@ function vistaLista() {
 
                                 <p>
                                     Edificio:
-                                    ${reclamo.edificio?.nombre
-                                        ?? "Edificio no disponible"}
+                                    ${escaparHtml(reclamo.edificio?.nombre
+                                        ?? "Edificio no disponible")}
                                 </p>
 
                                 <p>
                                     Área:
-                                    ${reclamo.area?.nombre
-                                        ?? "Sin área asignada"}
+                                    ${escaparHtml(reclamo.area?.nombre
+                                        ?? "Sin área asignada")}
                                 </p>
 
                                 <p>
                                     Clasificación:
-                                    ${reclamo.clasificacion?.clasificacion
-                                        ?? "Sin clasificación"}
+                                    ${escaparHtml(reclamo.clasificacion?.clasificacion
+                                        ?? "Sin clasificación")}
                                 </p>
 
                             </div>
@@ -375,16 +381,16 @@ async function vistaDetalle(id) {
     if (!reclamo) return;
 
     contenidoModal.innerHTML = `
-        <div class="primerdiv-reclamo" data-id="${reclamo.id}">
+        <div class="primerdiv-reclamo" data-id="${escaparHtml(reclamo.id)}">
             <div class="segundodiv-reclamo">
                 <div class="foto-reclamo">
                     <div class="evidencia-etiqueta">
                         <span class="material-symbols-outlined" aria-hidden="true">image</span>
                         Evidencia adjunta
                     </div>
-                    ${reclamo.evidencia?.ruta_archivo ? `
+                    ${reclamo.evidencia?.id ? `
                         <img
-                            src="${obtenerUrlEvidencia(reclamo.evidencia.ruta_archivo)}"
+                            src="${obtenerUrlEvidencia(reclamo.evidencia.id)}"
                             alt="Evidencia del reclamo"
                         >
                     ` : `
@@ -400,7 +406,7 @@ async function vistaDetalle(id) {
                         <div class="detalle-reclamo-descripcion">
                             <span class="detalle-reclamo-etiqueta">Descripción del reclamo</span>
                             <p class="reclamo-titulo" contenteditable="false">
-                                ${reclamo.description ?? "Sin descripción"}
+                                ${escaparHtml(reclamo.description ?? "Sin descripción")}
                             </p>
                         </div>
                         <button class="camb-titulo" type="button" aria-label="Editar descripción">
@@ -412,30 +418,30 @@ async function vistaDetalle(id) {
                     <div class="detalle-reclamo-datos">
                         <div class="detalle-reclamo-dato">
                             <span class="material-symbols-outlined" aria-hidden="true">person</span>
-                            <div><small>Usuario</small><strong>${reclamo.usuario?.nombre ?? "No disponible"}</strong></div>
+                            <div><small>Usuario</small><strong>${escaparHtml(reclamo.usuario?.nombre ?? "No disponible")}</strong></div>
                         </div>
                         <div class="detalle-reclamo-dato">
                             <span class="material-symbols-outlined" aria-hidden="true">apartment</span>
-                            <div><small>Edificio</small><strong>${reclamo.edificio?.nombre ?? "No disponible"}</strong></div>
+                            <div><small>Edificio</small><strong>${escaparHtml(reclamo.edificio?.nombre ?? "No disponible")}</strong></div>
                         </div>
                         <div class="detalle-reclamo-dato">
                             <span class="material-symbols-outlined" aria-hidden="true">meeting_room</span>
-                            <div><small>Área</small><strong>${reclamo.area?.nombre ?? "Sin área asignada"}</strong></div>
+                            <div><small>Área</small><strong>${escaparHtml(reclamo.area?.nombre ?? "Sin área asignada")}</strong></div>
                         </div>
                         <div class="detalle-reclamo-dato">
                             <span class="material-symbols-outlined" aria-hidden="true">location_on</span>
-                            <div><small>Dirección</small><strong>${reclamo.edificio?.direccion ?? "No disponible"}</strong></div>
+                            <div><small>Dirección</small><strong>${escaparHtml(reclamo.edificio?.direccion ?? "No disponible")}</strong></div>
                         </div>
                         <div class="detalle-reclamo-dato detalle-reclamo-dato-ancho">
                             <span class="material-symbols-outlined" aria-hidden="true">category</span>
-                            <div><small>Clasificación</small><strong>${reclamo.clasificacion?.clasificacion ?? "No disponible"}</strong></div>
+                            <div><small>Clasificación</small><strong>${escaparHtml(reclamo.clasificacion?.clasificacion ?? "No disponible")}</strong></div>
                         </div>
                     </div>
 
                     <div class="detalle-reclamo-resumen">
                         <div class="detalle-resumen-item">
                             <span class="material-symbols-outlined" aria-hidden="true">progress_activity</span>
-                            <div><small>Estado</small><strong>${reclamo.estado ?? "No disponible"}</strong></div>
+                            <div><small>Estado</small><strong>${escaparHtml(reclamo.estado ?? "No disponible")}</strong></div>
                         </div>
                         <div class="detalle-resumen-item">
                             <span class="material-symbols-outlined" aria-hidden="true">calendar_today</span>
@@ -448,12 +454,12 @@ async function vistaDetalle(id) {
                     </div>
 
                     <div class="detalle-asignacion">
-                        <label for="proveedor-reclamo-${reclamo.id}">
+                        <label for="proveedor-reclamo-${escaparHtml(reclamo.id)}">
                             <span class="material-symbols-outlined" aria-hidden="true">engineering</span>
                             Asignar proveedor
                         </label>
                         <div class="detalle-asignacion-controles">
-                            <select id="proveedor-reclamo-${reclamo.id}" class="select-area">
+                            <select id="proveedor-reclamo-${escaparHtml(reclamo.id)}" class="select-area">
                                 <option value="" selected disabled>Seleccionar proveedor</option>
                             </select>
                             <button class="btn-enviar-area" type="button">
@@ -518,8 +524,8 @@ async function vistaDetalle(id) {
         </option>
 
         ${proveedores.map(proveedor => `
-            <option value="${proveedor.id}">
-                ${proveedor.nombre}
+            <option value="${escaparHtml(proveedor.id)}">
+                ${escaparHtml(proveedor.nombre)}
             </option>
         `).join("")}
     `;
@@ -533,10 +539,10 @@ async function vistaDetalle(id) {
     const descripcion = card.querySelector(".reclamo-titulo");
 
     btnDescripcion.addEventListener("click", () => {
-        if (descripcion.contentEditable === "true") {
+        if (descripcion.isContentEditable) {
             guardarDescripcion();
         } else {
-            descripcion.contentEditable = true;
+            descripcion.contentEditable = "plaintext-only";
             descripcion.classList.add("editando");
             descripcion.focus();
 
@@ -596,7 +602,7 @@ async function vistaDetalle(id) {
     btnEnviar.addEventListener("click", async () => {
         if (btnEnviar.disabled) return;
 
-        if (descripcion.contentEditable === "true") {
+        if (descripcion.isContentEditable) {
             guardarDescripcion();
         }
 

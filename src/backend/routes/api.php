@@ -4,6 +4,7 @@ use App\Http\Controllers\AreaController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ClasificacionController;
 use App\Http\Controllers\EdificioController;
+use App\Http\Controllers\EvidenciaController;
 use App\Http\Controllers\NotificacionController;
 use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\ReclamoController;
@@ -80,6 +81,8 @@ Route::middleware(['auth:sanctum', 'throttle:usuario-autenticado'])->group(funct
         Route::put('/notificaciones/{id}/leer', [NotificacionController::class, 'marcarComoLeida']);
         // Marcar todas las notificaciones como leídas
         Route::put('/notificaciones/leer-todas', [NotificacionController::class, 'marcarTodasLeidas']);
+
+        Route::get('/evidencias/{evidencia}', [EvidenciaController::class, 'show'])->whereNumber('evidencia');
 
         // ---------- Reclamos del usuario de edificio ----------
 
